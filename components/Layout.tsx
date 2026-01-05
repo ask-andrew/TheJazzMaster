@@ -30,13 +30,13 @@ const Layout: React.FC<LayoutProps> = ({ children, activeMode, setActiveMode, tr
     { mode: AppMode.LIBRARY, label: 'Repertoire', icon: 'fa-record-vinyl' },
     { mode: AppMode.PRACTICE, label: 'Companion', icon: 'fa-compact-disc' },
     { mode: AppMode.STUDY, label: 'Study Room', icon: 'fa-brain' },
-    { mode: AppMode.LOG, label: 'Journal', icon: 'fa-feather-pointed' },
+    { mode: AppMode.LOG, label: 'Journal', icon: 'fa-feather-pointed' }
   ];
 
   const instruments = [
     { id: 'C', label: 'Concert' },
     { id: 'Bb', label: 'Tenor' },
-    { id: 'Eb', label: 'Alto' },
+    { id: 'Eb', label: 'Alto' }
   ];
 
   return (

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Tune, Transposition, Chord } from '../types.ts';
-import { transposeChord, chunkArray, formatMusical, getGuideTones, getRequiredScales, getScaleNotes } from '../musicUtils.ts';
+import { transposeChord, chunkArray, formatMusical, getGuideTones, getRequiredScales, getScaleNotes, ScaleRequirement } from '../musicUtils.ts';
 import { SCALE_DATA, SCALE_DEGREES } from '../constants.ts';
 
 interface StudyModeProps {
@@ -16,9 +16,9 @@ type QuizType = 'SPEED_SHED' | 'DNA_MATRIX' | 'CHUNKS' | 'FORM';
 const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
   const [activeFilter, setActiveFilter] = useState<string>('All');
   const [highlightMode, setHighlightMode] = useState(true);
-  const [showRealNotes, setShowRealNotes] = useState(false); // New state for toggling real notes
+  const [showRealNotes, setShowRealNotes] = useState(false);
   
-  const requiredScales = useMemo(() => tune ? getRequiredScales(tune) : new Map<string, string>(), [tune]);
+  const requiredScales = useMemo(() => tune ? getRequiredScales(tune) : new Map<string, ScaleRequirement>(), [tune]);
 
   const allTags = useMemo(() => {
     const tags = new Set<string>(['All']);
@@ -32,7 +32,7 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
     return list;
   }, [activeFilter]);
 
-  const defaultRootForNotes = 'C'; // Consistent root for displaying real notes in the matrix
+  const defaultRootForNotes = 'C';
 
   return (
     <div className="bg-[#0f172a] rounded-[3rem] p-8 md:p-12 border-2 border-slate-800 animate-in fade-in duration-500 shadow-2xl">
@@ -78,16 +78,15 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
            </div>
         </div>
 
-        {/* Tag Filters */}
         <div className="flex flex-wrap gap-2 mb-8 bg-black/30 p-4 rounded-2xl border border-slate-800 shadow-inner">
           {allTags.map(tag => (
             <button
               key={tag}
               onClick={() => setActiveFilter(tag)}
-              className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${
+              className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest whitespace-nowrap border-2 transition-all ${
                 activeFilter === tag 
-                  ? 'bg-sky-500 border-sky-400 text-black shadow-lg shadow-sky-500/20' 
-                  : 'bg-slate-900 border-slate-700 text-slate-500 hover:text-white'
+                  ? 'bg-sky-500/20 border-sky-400 text-sky-400 shadow-[0_0_20px_rgba(14,165,233,0.2)]' 
+                  : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
               }`}
             >
               {tag}
@@ -96,7 +95,7 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
         </div>
 
         <div className="overflow-x-auto pb-4">
-          <div className="min-w-[1200px]"> {/* Increased min-width for Scale Name visibility */}
+          <div className="min-w-[1200px]">
             <div className="grid grid-cols-[280px_repeat(8,1fr)_180px] gap-4 text-center font-black uppercase tracking-widest text-slate-600 text-[9px] pb-4 border-b border-slate-800">
               <div className="text-left">Scale Identity</div>
               <div>1</div>
@@ -112,11 +111,10 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
 
             <div className="space-y-3 mt-4">
               {filteredScales.map((scale, i) => {
-                const isRequired = requiredScales.has(scale.name);
-                const tip = requiredScales.get(scale.name);
+                const scaleRequirement = requiredScales.get(scale.name);
+                const isRequired = !!scaleRequirement;
+                const tipText = scaleRequirement?.tip;
                 const scaleNotes = showRealNotes ? getScaleNotes(defaultRootForNotes, scale.degrees) : [];
-                
-                // Dim if tune is selected but this scale isn't used
                 const opacity = (tune && highlightMode && !isRequired) ? 'opacity-20 grayscale' : 'opacity-100';
                 
                 return (
@@ -148,7 +146,7 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
 
                       if (!deg) return <div key={dIdx} className="h-12 rounded-xl border-2 border-dashed border-slate-800/10 opacity-10"></div>;
 
-                      let colorClass = 'bg-slate-900 border-slate-800 text-slate-500'; // Natural
+                      let colorClass = 'bg-slate-900 border-slate-800 text-slate-500';
                       if (deg.includes('b')) colorClass = 'bg-rose-500/15 border-rose-500/40 text-rose-300';
                       else if (deg.includes('#')) colorClass = 'bg-amber-500/15 border-amber-500/40 text-amber-300';
                       
@@ -161,7 +159,7 @@ const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
 
                     <div className="text-right">
                        {isRequired ? (
-                         <span className="text-[10px] font-realbook text-sky-400/80 leading-tight block italic">{tip}</span>
+                         <span className="text-[10px] font-realbook text-sky-400/80 leading-tight block italic">{tipText}</span>
                        ) : (
                          <span className="text-[9px] font-black text-slate-700 uppercase tracking-tighter">Theory only</span>
                        )}
@@ -186,7 +184,6 @@ const SpeedShedGame: React.FC<{ tune: Tune, transposition: Transposition, onNext
   
   const currentChord = allChords[currentIndex];
   const options = useMemo(() => {
-    // Pick 3 random scale names from SCALE_DATA, ensuring the correct one is included
     const correct = SCALE_DATA.find(s => s.targets?.some(t => currentChord.symbol.toLowerCase().includes(t)))?.name || 'Dorian';
     const others = SCALE_DATA.filter(s => s.name !== correct).sort(() => 0.5 - Math.random()).slice(0, 3).map(s => s.name);
     return [correct, ...others].sort(() => 0.5 - Math.random());
@@ -303,7 +300,7 @@ const StudyMode: React.FC<StudyModeProps> = ({ tunes, transposition, selectedTun
           { id: 'SPEED_SHED' as QuizType, label: 'Speed Shed', icon: 'fa-bolt', color: 'text-amber-400', desc: 'Identify scales under pressure.' },
           { id: 'DNA_MATRIX' as QuizType, label: 'DNA Matrix', icon: 'fa-dna', color: 'text-rose-500', desc: 'Comparative scale visualization.' },
           { id: 'CHUNKS' as QuizType, label: 'Harmonic Recall', icon: 'fa-brain', color: 'text-sky-400', desc: 'Internalize 4-bar movements.' },
-          { id: 'FORM' as QuizType, label: 'Form Check', icon: 'fa-map-location-dot', color: 'text-purple-500', desc: 'Recall the tune roadmap.' },
+          { id: 'FORM' as QuizType, label: 'Form Check', icon: 'fa-map-location-dot', color: 'text-purple-500', desc: 'Recall the tune roadmap.' }
         ].map((mode) => (
           <button 
             key={mode.id}

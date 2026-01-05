@@ -1,6 +1,6 @@
 
 
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, Type, Chat, GenerateContentResponse } from "@google/genai";
 import { Tune, Transposition } from "./types.ts";
 import { transposeChord, getRootNote, getRecommendedScale, getGuideTones } from './musicUtils.ts';
 
@@ -11,35 +11,29 @@ import { transposeChord, getRootNote, getRecommendedScale, getGuideTones } from 
 
 const EFFICIENT_MODEL = "gemini-3-flash-preview";
 
-export async function getPracticeSuggestions(tune: Tune, transposition: Transposition) {
-  try {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-    
-    // Dynamically generate strategy tips for the first few chords
-    const chordTips = tune.sections[0].chords.slice(0, 4).map(chord => {
-      const transposed = transposeChord(chord.symbol, transposition);
-      const recommendedScale = getRecommendedScale(transposed);
-      const guideTones = getGuideTones(transposed);
-      return `For ${transposed}, consider ${recommendedScale}. Guide tones are ${guideTones.third} and ${guideTones.seventh}.`;
-    }).join('\n');
+// Renamed and refactored to start a chat session
+export async function startOracleChat(tune: Tune, transposition: Transposition): Promise<Chat> {
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const chat = ai.chats.create({
+    model: EFFICIENT_MODEL,
+    config: {
+      systemInstruction: `You are 'The Shed Oracle', a grizzled, encouraging, veteran jazz educator. 
+        Your primary goal is to provide concise, pedagogical jazz insights.
+        All chord and note names in your responses MUST be transposed for the student's ${transposition} instrument.
+        The student is currently practicing "${tune.title}" (Concert Key: ${tune.key}).`
+    }
+  });
+  return chat;
+}
 
-    const response = await ai.models.generateContent({
-      model: EFFICIENT_MODEL,
-      contents: `You are 'The Shed Oracle', a grizzled, encouraging, veteran jazz educator. 
-      The student is practicing "${tune.title}" (Concert Key: ${tune.key}) on a ${transposition} instrument.
-      
-      TRANSPOSITION RULES: 
-      All chord/note names in your response MUST be transposed for the student's ${transposition} instrument.
-      
-      Contextual hints based on tune's start:
-      ${chordTips}
+// New function to send messages to an ongoing chat session
+export async function sendOracleMessage(chat: Chat, message: string, isInitialStructuredPrompt: boolean = false): Promise<any> {
+  let response: GenerateContentResponse;
 
-      Pedagogy:
-      - Provide a concise "Veteran's Wisdom" tip about approaching these changes, referencing the transposed chords.
-      - Suggest a "Practice Focus" with a clear title and a short description.
-      - Keep it brief, authentic to a veteran jazz player, and motivating.
-
-      Provide the response in JSON format.`,
+  if (isInitialStructuredPrompt) {
+    // For the very first structured prompt, we still use responseSchema
+    response = await chat.sendMessage({
+      message: message,
       config: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -59,17 +53,11 @@ export async function getPracticeSuggestions(tune: Tune, transposition: Transpos
         }
       }
     });
-    return JSON.parse(response.text);
-  } catch (error) {
-    console.error("Gemini Oracle error:", error);
-    // Return a default error response in the expected format
-    return {
-      veteransWisdom: "The Oracle is currently taking a coffee break. Try again later, kid.",
-      practiceFocus: {
-        title: "API Complications",
-        description: "Looks like the cosmic jazz frequencies are a bit off right now. Focus on your scales for a bit, then come back."
-      }
-    };
+    return JSON.parse(response.text); // Still return parsed structured object for initial
+  } else {
+    // For follow-up messages, just send the text and get a text response
+    response = await chat.sendMessage({ message: message });
+    return response.text; // Return raw text for follow-up
   }
 }
 

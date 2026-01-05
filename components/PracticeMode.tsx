@@ -1,19 +1,17 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Tune, PatternType, Transposition, Pattern, Section, Chord, AppMode } from '../types.ts';
-import { getPracticeSuggestions } from '../geminiService.ts';
+import { startOracleChat, sendOracleMessage } from '../geminiService.ts'; // Updated imports
 import { SCALE_DATA, SCALE_DEGREES } from '../constants.ts';
 import { transposeChord, analyzeHarmony, formatMusical, getRecommendedScale, getGuideTones, getRequiredScales, getRootNote, getScaleNotes } from '../musicUtils.ts';
+import { Chat } from '@google/genai'; // Import Chat type
 
 interface PracticeModeProps { tune: Tune; transposition: Transposition; }
 interface Measure { chords: Chord[]; startBeat: number; index: number; }
 
-interface OracleResponse {
-  veteransWisdom: string;
-  practiceFocus: {
-    title: string;
-    description: string;
-  };
+interface OracleMessage {
+  role: 'user' | 'model';
+  text: string;
 }
 
 const ScaleDNAItem: React.FC<{ 
@@ -82,9 +80,13 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
   const [metronomeEnabled, setMetronomeEnabled] = useState(true);
   const [showScaleLayer, setShowScaleLayer] = useState(false);
   const [isVariantPickerOpen, setIsVariantPickerOpen] = useState(false);
-  const [oracleResponse, setOracleResponse] = useState<OracleResponse | null>(null);
   const [loadingOracle, setLoadingOracle] = useState(false);
   const [showRealNotesInTech, setShowRealNotesInTech] = useState(false);
+
+  // Oracle Chat states
+  const oracleChatRef = useRef<Chat | null>(null);
+  const [oracleConversation, setOracleConversation] = useState<OracleMessage[]>([]);
+  const [userQuestion, setUserQuestion] = useState<string>('');
   
   // Dynamic tempo state
   const [customTempo, setCustomTempo] = useState<number>(() => {
@@ -100,8 +102,8 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
   useEffect(() => {
     setCustomTempo(typeof tune.tempo === 'number' ? tune.tempo : parseInt(tune.tempo as string) || 120);
     setSelectedVariantIndex(-1); // Reset variant on tune change
-    setOracleResponse(null); // Clear Oracle response on tune change
-    setLoadingOracle(false);
+    // Clear Oracle conversation on tune change
+    startNewOracleConversation(); 
   }, [tune]);
 
   const playClick = (beat: number) => {
@@ -237,23 +239,67 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
     alert('Progress logged to Journal!');
   };
 
-  const askTheOracle = async () => {
-    const cacheKey = `oracle-${tune.id}-${transposition}`;
-    const cachedResponse = localStorage.getItem(cacheKey);
-
-    if (cachedResponse) {
-      setOracleResponse(JSON.parse(cachedResponse));
-      return;
-    }
-
+  const askTheOracle = async (question?: string) => {
     setLoadingOracle(true);
-    const response = await getPracticeSuggestions(tune, transposition);
-    setOracleResponse(response);
-    if (response) {
-      localStorage.setItem(cacheKey, JSON.stringify(response));
+    let chatSession = oracleChatRef.current;
+    let responseContent: any; // Could be structured object or string
+
+    try {
+      if (!chatSession) {
+        // Start a new chat session
+        chatSession = await startOracleChat(tune, transposition);
+        oracleChatRef.current = chatSession;
+
+        // Build the initial context-rich prompt
+        const initialContextPrompt = `Here is some context about the tune:
+          Title: ${tune.title}
+          Composer: ${tune.composer}
+          Key: ${tune.key}
+          Form: ${tune.form}
+          Tempo: ${tune.tempo}
+          Style: ${tune.style || 'N/A'}
+          
+          The student is on a ${transposition} instrument. Transpose all musical terms to this key.
+          
+          Provide a concise "Veteran's Wisdom" tip about approaching these changes, referencing transposed chords.
+          Also suggest a "Practice Focus" with a clear title and a short description.
+          Keep it brief, authentic to a veteran jazz player, and motivating.
+        `;
+
+        // Add the implicit user's first question to the conversation
+        setOracleConversation(prev => [...prev, { role: 'user', text: "Hey Oracle, tell me about this tune and give me a tip for it!" }]);
+        
+        // Send the initial structured prompt
+        responseContent = await sendOracleMessage(chatSession, initialContextPrompt, true);
+        
+        // Add Oracle's structured response to the conversation
+        setOracleConversation(prev => [...prev, { role: 'model', text: `"${responseContent.veteransWisdom}"\n\n**Practice Focus:** ${responseContent.practiceFocus.title} - ${responseContent.practiceFocus.description}`}]);
+
+      } else {
+        // Continue existing session with user's specific question
+        if (question && question.trim() !== '') {
+          setOracleConversation(prev => [...prev, { role: 'user', text: question }]);
+          responseContent = await sendOracleMessage(chatSession, question);
+          setOracleConversation(prev => [...prev, { role: 'model', text: responseContent }]);
+        }
+      }
+      setUserQuestion(''); // Clear input after sending
+    } catch (error) {
+      console.error("Gemini Oracle error:", error);
+      setOracleConversation(prev => [...prev, { role: 'model', text: "The Oracle is currently taking a coffee break. Try again later, kid. Error: " + (error as Error).message }]);
+      startNewOracleConversation(); // Reset chat on error to allow a fresh start
+    } finally {
+      setLoadingOracle(false);
     }
+  };
+
+  const startNewOracleConversation = () => {
+    oracleChatRef.current = null;
+    setOracleConversation([]);
+    setUserQuestion('');
     setLoadingOracle(false);
   };
+
 
   return (
     <div className="flex flex-col h-full bg-[#020617] font-sans relative overflow-hidden">
@@ -470,38 +516,70 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
                 </div>
               </div>
 
+              {/* The Shed Oracle Section */}
               <div className="bg-[#0f172a] border border-slate-800 rounded-[3rem] p-10 shadow-2xl transition-all hover:border-amber-500/20">
                  <div className="flex items-center gap-4 mb-8 pb-6 border-b border-slate-800">
                     <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-400/20">
                        <i className="fas fa-dove text-lg"></i>
                     </div>
-                    <h5 className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-100">The Shed Oracle</h5>
+                    <div>
+                      <h5 className="text-[12px] font-black uppercase tracking-[0.2em] text-slate-100">The Shed Oracle</h5>
+                    </div>
                  </div>
-                 {!oracleResponse && !loadingOracle && (
+
+                 {oracleConversation.length === 0 ? (
                    <div className="text-center py-6">
                      <p className="text-sm text-slate-600 mb-10 font-realbook italic">"Tap into the wisdom of the old masters. Ask the Oracle for a personalized tip."</p>
-                     <button onClick={askTheOracle} className="w-full py-4 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 font-jazz text-xl rounded-2xl transition-all">
-                       Ask The Oracle
+                     <button onClick={() => askTheOracle()} className="w-full py-4 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 font-jazz text-xl rounded-2xl transition-all" disabled={loadingOracle}>
+                       {loadingOracle ? 'Consulting...' : 'Ask The Oracle'}
                      </button>
                    </div>
-                 )}
-                 {loadingOracle && (
-                   <div className="flex flex-col items-center justify-center py-10">
-                     <i className="fas fa-spinner fa-spin text-4xl text-amber-400 mb-4"></i>
-                     <p className="text-md text-slate-500 font-realbook italic">Consulting the ancient texts...</p>
-                   </div>
-                 )}
-                 {oracleResponse && (
+                 ) : (
                    <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
-                     <p className="text-lg text-slate-300 leading-relaxed italic border-l-2 border-amber-500/30 pl-6 font-realbook">
-                       "{oracleResponse.veteransWisdom}"
-                     </p>
-                     <div className="bg-black/40 p-6 rounded-2xl border border-slate-800">
-                        <span className="text-[9px] font-black text-amber-400 uppercase tracking-widest block mb-2">Practice Focus: {oracleResponse.practiceFocus.title}</span>
-                        <p className="text-md text-slate-300 font-realbook italic">{oracleResponse.practiceFocus.description}</p>
+                     {/* Display conversation history */}
+                     <div className="max-h-80 overflow-y-auto pr-4 space-y-4 scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-900">
+                       {oracleConversation.map((entry, index) => (
+                         <div key={index} className={`flex ${entry.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                           <div className={`p-4 rounded-2xl max-w-[80%] ${entry.role === 'user' ? 'bg-sky-500/20 text-sky-100' : 'bg-slate-800 text-slate-200'}`}>
+                             <p className="font-realbook italic" dangerouslySetInnerHTML={{ __html: entry.text.replace(/\n/g, '<br/>') }}></p>
+                           </div>
+                         </div>
+                       ))}
+                       {loadingOracle && (
+                         <div className="flex justify-start">
+                           <div className="p-4 rounded-2xl bg-slate-800 text-slate-200">
+                             <i className="fas fa-spinner fa-spin text-lg text-amber-400"></i>
+                             <span className="ml-3 font-realbook italic">Oracle is thinking...</span>
+                           </div>
+                         </div>
+                       )}
                      </div>
-                     <button onClick={askTheOracle} className="w-full py-3 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 font-jazz text-lg rounded-2xl transition-all">
-                       Ask Again
+
+                     {/* Input for follow-up questions */}
+                     <div className="flex gap-4 mt-6">
+                       <input
+                         type="text"
+                         value={userQuestion}
+                         onChange={(e) => setUserQuestion(e.target.value)}
+                         onKeyPress={(e) => {
+                           if (e.key === 'Enter' && userQuestion.trim() !== '' && !loadingOracle) {
+                             askTheOracle(userQuestion);
+                           }
+                         }}
+                         placeholder="Ask a follow-up question..."
+                         className="flex-1 px-5 py-3 bg-black/40 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-sky-500 focus:border-transparent outline-none font-realbook"
+                         disabled={loadingOracle}
+                       />
+                       <button
+                         onClick={() => askTheOracle(userQuestion)}
+                         className="px-6 py-3 bg-amber-500 text-black font-jazz text-lg rounded-xl hover:bg-amber-400 transition-all shadow-md"
+                         disabled={loadingOracle || userQuestion.trim() === ''}
+                       >
+                         Send
+                       </button>
+                     </div>
+                     <button onClick={startNewOracleConversation} className="w-full py-3 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-500 font-jazz text-lg rounded-2xl transition-all">
+                       Start New Conversation
                      </button>
                    </div>
                  )}

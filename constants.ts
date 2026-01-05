@@ -1,5 +1,4 @@
 
-
 import { Tune, Chord, Section } from './types.ts';
 
 const createSectionDetailed = (id: string, name: string, data: { chord: string, roman?: string, note?: string }[]): Section => {
@@ -29,18 +28,16 @@ const createSectionsSimple = (data: Record<string, string[]>): Section[] => {
   }));
 };
 
-// Helper function to create sections from structured variant data containing chord details
 const createSectionsFromVariantData = (data: Record<string, { bar: number, chord: string; roman?: string; note?: string; scale?: string; iiV?: boolean; secondaryDominant?: boolean }[]>): Section[] => {
   return Object.entries(data).map(([name, chordDataArray]) => ({
-    id: `sec-${name}-${Math.random().toString(36).substring(2, 9)}`, // Unique ID for section
+    id: `sec-${name}-${Math.random().toString(36).substring(2, 9)}`,
     name,
     chords: chordDataArray.flatMap(cd => {
-      // Use parseBar to handle cases like "Dm7 G7" within a single chord entry
       const parsedChords = parseBar(cd.chord);
       return parsedChords.map(pc => ({
         ...pc,
         roman: cd.roman, 
-        note: cd.note,
+        note: cd.note
       }));
     })
   }));
@@ -62,7 +59,7 @@ export const SCALE_DEGREES = [
   { name: 'Dorian Bebop', degrees: ['1', '2', 'b3', '3', '4', '5', '6', 'b7'], tags: ['Minor', 'Bebop'] },
   { name: 'Mixolydian Bebop', degrees: ['1', '2', '3', '4', '5', '6', 'b7', '7'], tags: ['Dominant', 'Bebop'] },
   { name: 'Major Blues', degrees: ['1', '2', 'b3', '3', '5', '6'], tags: ['Major', 'Blues'] },
-  { name: 'Minor Blues', degrees: ['1', 'b3', '4', 'b5', '5', 'b7'], tags: ['Minor', 'Blues'] },
+  { name: 'Minor Blues', degrees: ['1', 'b3', '4', 'b5', '5', 'b7'], tags: ['Minor', 'Blues'] }
 ];
 
 export const SCALE_DATA = [
@@ -74,7 +71,6 @@ export const SCALE_DATA = [
   { name: 'Minor Blues', intervals: '1 b3 4 b5 5 b7', description: 'The "standard" blues scale. Universal language for tension and grit.', targets: ['7', 'm7'] }
 ];
 
-// Fix: Explicitly type INITIAL_TUNES as Tune[] to ensure type checking
 export const INITIAL_TUNES: Tune[] = [
   {
     id: 'autumn-leaves',
@@ -302,7 +298,6 @@ export const INITIAL_TUNES: Tune[] = [
     style: 'Bossa Nova',
     category: 'Latin',
     mastery: 'Learning',
-    // Fix: Wrap createSectionDetailed in an array as `sections` expects `Section[]`
     sections: [createSectionDetailed("gfi-a", "A", [
       { chord: "Fmaj7" }, { chord: "Fmaj7" }, { chord: "G7" }, { chord: "G7" }, 
       { chord: "Gm7" }, { chord: "Gb7" }, { chord: "Fmaj7" }, { chord: "Gb7" }, 
@@ -444,7 +439,7 @@ export const INITIAL_TUNES: Tune[] = [
     id: 'footprints',
     title: 'Footprints',
     composer: 'Wayne Shorter',
-    year: 1966, // Corrected year
+    year: 1966,
     key: 'C minor',
     form: 'AABA (24 bars - 6 bars per section)',
     tempo: 'medium swing',
@@ -461,7 +456,7 @@ export const INITIAL_TUNES: Tune[] = [
         { "bar": 6, "chord": "Fm7", "roman": "iv7" }
       ],
       "B": [
-        { "bar": 13, "chord": "F#m7", "roman": "#iv7" }, // This is typically F#m7-B7-Emaj7 in the bridge for C minor
+        { "bar": 13, "chord": "F#m7", "roman": "#iv7" },
         { "bar": 14, "chord": "B7", "roman": "bVII7" },
         { "bar": 15, "chord": "Emaj7", "roman": "bIIImaj7" },
         { "bar": 16, "chord": "Emaj7", "roman": "bIIImaj7" },
@@ -514,12 +509,11 @@ export const INITIAL_TUNES: Tune[] = [
     id: 'mercy-mercy-mercy',
     title: 'Mercy, Mercy, Mercy',
     composer: 'Joe Zawinul',
-    year: 1966, // Corrected year
+    year: 1966,
     key: 'Bb',
     form: 'AABA (16 bars)',
     tempo: 'medium funk/soul',
     style: 'Soul jazz, gospel-influenced',
-    // Fix: Changed 'Funk/Soul Jazz' to 'Blues' to match allowed category types
     category: 'Blues', 
     mastery: 'Learning',
     sections: createSectionsFromVariantData({
@@ -577,12 +571,11 @@ export const INITIAL_TUNES: Tune[] = [
     id: 'moanin',
     title: 'Moanin',
     composer: 'Bobby Timmons',
-    year: 1958, // Corrected year
+    year: 1958,
     key: 'F minor',
     form: 'Minor blues (12 bars)',
     tempo: 'medium funk/hard bop',
     style: 'Hard bop, gospel-influenced',
-    // Fix: Changed 'Hard Bop/Blues' to 'Blues' to match allowed category types
     category: 'Blues',
     mastery: 'Learning',
     sections: createSectionsFromVariantData({
@@ -643,8 +636,8 @@ export const INITIAL_TUNES: Tune[] = [
   {
     id: 'softly-as-in-a-morning-sunrise',
     title: 'Softly as in a Morning Sunrise',
-    composer: 'Sigmund Romberg', // Oscar Hammerstein II for lyrics
-    year: 1928, // Corrected year
+    composer: 'Sigmund Romberg',
+    year: 1928,
     key: 'C minor',
     form: 'AABA (32 bars)',
     tempo: 'medium to up-tempo swing',
@@ -660,12 +653,12 @@ export const INITIAL_TUNES: Tune[] = [
         { "bar": 5, "chord": "Dm7b5", "roman": "ii7b5" },
         { "bar": 6, "chord": "G7", "roman": "V7" },
         { "bar": 7, "chord": "Cm6", "roman": "i6" },
-        { "bar": 8, "chord": "Cm6", "roman": "i6" }
+        { "bar": 8, "chord": "Dm7b5 G7", "roman": "ii7b5 V7", "iiV": true }
       ],
       "B": [
         { "bar": 17, "chord": "Ab7", "roman": "bVI7" },
         { "bar": 18, "chord": "Ab7", "roman": "bVI7" },
-        { "bar": 19, "chord": "Dbmaj7", "roman": "bIIIm" }, // Changed Db to Dbmaj7 for clarity in ii-V
+        { "bar": 19, "chord": "Dbmaj7", "roman": "bIIIm" },
         { "bar": 20, "chord": "Dbmaj7", "roman": "bIIIm" },
         { "bar": 21, "chord": "Fm7", "roman": "iv7" },
         { "bar": 22, "chord": "Bb7", "roman": "bVII7" },
@@ -678,7 +671,7 @@ export const INITIAL_TUNES: Tune[] = [
         name: 'Basic',
         description: "Classic minor standard from The New Moon",
         sections: createSectionsFromVariantData({
-          "A": [ // Changed 'advanced' key to 'A' to correctly represent a variant A section
+          "A": [
             { "bar": 1, "chord": "Cm6", "roman": "i6" },
             { "bar": 2, "chord": "Cm6", "roman": "i6" },
             { "bar": 3, "chord": "Cm6", "roman": "i6" },
@@ -715,7 +708,7 @@ export const INITIAL_TUNES: Tune[] = [
     id: 'doxy',
     title: 'Doxy',
     composer: 'Sonny Rollins',
-    year: 1954, // Corrected year
+    year: 1954,
     key: 'Bb',
     form: '16-bar blues (modified)',
     tempo: 'medium swing',
@@ -789,7 +782,7 @@ export const INITIAL_TUNES: Tune[] = [
     id: 'lets-do-it-lets-fall-in-love',
     title: "Let's Do It (Let's Fall in Love)",
     composer: 'Cole Porter',
-    year: 1928, // Corrected year
+    year: 1928,
     key: 'C',
     form: 'ABAC (32 bars)',
     tempo: 'medium swing',
@@ -798,7 +791,7 @@ export const INITIAL_TUNES: Tune[] = [
     mastery: 'Learning',
     sections: createSectionsFromVariantData({
       "A1": [
-        { "bar": 1, "chord": "Cmaj7", "roman": "I" }, // Changed to Cmaj7 for common jazz practice
+        { "bar": 1, "chord": "Cmaj7", "roman": "I" },
         { "bar": 2, "chord": "G7", "roman": "V7" },
         { "bar": 3, "chord": "Cmaj7", "roman": "I" },
         { "bar": 4, "chord": "G7", "roman": "V7" },
@@ -833,7 +826,7 @@ export const INITIAL_TUNES: Tune[] = [
         name: 'Basic',
         description: "Cole Porter's witty love song",
         sections: createSectionsFromVariantData({
-          "A1": [ // Using A1 for consistency
+          "A1": [
             { "bar": 1, "chord": "Cmaj7", "roman": "I" },
             { "bar": 2, "chord": "G7", "roman": "V7" },
             { "bar": 3, "chord": "Cmaj7", "roman": "I" },
@@ -853,7 +846,7 @@ export const INITIAL_TUNES: Tune[] = [
             { "bar": 15, "chord": "Dm7", "roman": "ii7" },
             { "bar": 16, "chord": "G7", "roman": "V7" }
           ],
-          "C": [ // Using C for consistency
+          "C": [
             { "bar": 25, "chord": "Cmaj7", "roman": "I" },
             { "bar": 26, "chord": "Am7", "roman": "vi7" },
             { "bar": 27, "chord": "Dm7", "roman": "ii7" },
@@ -892,8 +885,8 @@ export const INITIAL_TUNES: Tune[] = [
   {
     id: 'love-me-or-leave-me',
     title: 'Love Me or Leave Me',
-    composer: 'Walter Donaldson', // Gus Kahn for lyrics
-    year: 1928, // Corrected year
+    composer: 'Walter Donaldson',
+    year: 1928,
     key: 'G',
     form: 'AABA (32 bars)',
     tempo: 'medium to up-tempo swing',
@@ -902,7 +895,7 @@ export const INITIAL_TUNES: Tune[] = [
     mastery: 'Learning',
     sections: createSectionsFromVariantData({
       "A": [
-        { "bar": 1, "chord": "Gmaj7", "roman": "I" }, // Changed to Gmaj7 for common jazz practice
+        { "bar": 1, "chord": "Gmaj7", "roman": "I" },
         { "bar": 2, "chord": "Bm7b5 E7", "roman": "iii7b5 VI7", "iiV": true },
         { "bar": 3, "chord": "Am7", "roman": "ii7" },
         { "bar": 4, "chord": "D7", "roman": "V7" },

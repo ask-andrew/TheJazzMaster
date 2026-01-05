@@ -79,7 +79,7 @@ const PracticeLog: React.FC = () => {
               { pillar: Pillar.TONE, color: 'text-blue-500', time: sessions.reduce((a, s) => a + s.toneTime, 0) },
               { pillar: Pillar.TECHNIQUE, color: 'text-sky-500', time: sessions.reduce((a, s) => a + s.techniqueTime, 0) },
               { pillar: Pillar.TUNES, color: 'text-indigo-500', time: sessions.reduce((a, s) => a + s.tunesTime, 0) },
-              { pillar: Pillar.TRANSCRIPTIONS, color: 'text-cyan-500', time: sessions.reduce((a, s) => a + s.transcriptionsTime, 0) },
+              { pillar: Pillar.TRANSCRIPTIONS, color: 'text-cyan-500', time: sessions.reduce((a, s) => a + s.transcriptionsTime, 0) }
             ].map((p, i) => (
               <div key={i} className="bg-slate-900/40 border border-slate-900 p-8 rounded-[2rem] shadow-xl">
                 <p className="text-[10px] text-slate-700 font-black uppercase tracking-[0.2em] mb-4">{p.pillar}</p>
@@ -91,8 +91,8 @@ const PracticeLog: React.FC = () => {
 
         <div className="bg-[#0f172a] border border-slate-800 rounded-[3rem] p-10 h-fit sticky top-8 shadow-2xl">
           <div className="flex items-center gap-4 mb-10">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-400/20 flex items-center justify-center text-amber-400"> {/* Updated colors */}
-               <i className="fas fa-dove"></i> {/* Changed to fa-dove */}
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+               <i className="fas fa-dove"></i>
             </div>
             <div>
               <h3 className="text-2xl font-jazz text-white leading-none">Oracle Feedback</h3>
@@ -103,19 +103,19 @@ const PracticeLog: React.FC = () => {
           {!aiAnalysis ? (
             <div className="text-center py-6">
               <p className="text-sm text-slate-600 mb-10 font-realbook">Feed the Oracle your logs for some grizzled veteran advice.</p>
-              <button onClick={getAnalysis} disabled={loadingAi} className="w-full py-4 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 font-jazz text-xl rounded-2xl transition-all"> {/* Updated colors */}
+              <button onClick={getAnalysis} disabled={loadingAi} className="w-full py-4 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-400 font-jazz text-xl rounded-2xl transition-all">
                 {loadingAi ? 'Analyzing...' : 'Hear the Truth'}
               </button>
             </div>
           ) : (
             <div className="space-y-10 animate-in slide-in-from-bottom-4 duration-500">
-              <p className="text-lg text-slate-400 leading-relaxed italic border-l-2 border-amber-500/30 pl-6 font-realbook"> {/* Updated colors */}
+              <p className="text-lg text-slate-400 leading-relaxed italic border-l-2 border-amber-500/30 pl-6 font-realbook">
                 "{aiAnalysis.analysis}"
               </p>
               <div className="space-y-4">
                 {aiAnalysis.coachingPoints.map((point: string, i: number) => (
                   <div key={i} className="flex gap-4 text-sm text-slate-500 bg-black/40 p-5 rounded-2xl border border-slate-900/50">
-                    <i className="fas fa-ghost text-amber-500/40 mt-1"></i> {/* Updated colors */}
+                    <i className="fas fa-ghost text-amber-500/40 mt-1"></i>
                     <span className="font-realbook">{point}</span>
                   </div>
                 ))}
