@@ -169,11 +169,13 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
     return undefined;
   }, [currentBeat, groupedSections]);
 
+  // Determine the recommended scale name for the currently active chord
   const activeScaleNameForCurrentChord = useMemo(() => {
     if (!currentActiveChord) return undefined;
     const transposedSymbol = transposeChord(currentActiveChord.symbol, transposition);
     const recommended = getRecommendedScale(transposedSymbol);
-    return recommended.split(' ').slice(1).join(' '); // Returns "Dorian", etc.
+    // Return just the scale name part, e.g., "Dorian", "Lydian / Major"
+    return recommended.split(' ').slice(1).join(' ');
   }, [currentActiveChord, transposition]);
 
 
@@ -221,7 +223,7 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
   const getFunctionalColor = (chord: string, isCurrent: boolean) => {
     if (isCurrent) return 'bg-sky-500 border-sky-300 shadow-[0_0_50px_rgba(14,165,233,0.6)] scale-105 z-20';
     const s = chord.toLowerCase();
-    if (s.includes('m7b5')) return 'bg-rose-900/50 border-rose-500/50';
+    if (s.includes('m7b5') || s.includes('ø')) return 'bg-rose-900/50 border-rose-500/50';
     if (s.includes('m7')) return 'bg-sky-900/50 border-sky-500/50';
     if (s.includes('7')) return 'bg-amber-900/50 border-amber-500/50';
     if (s.includes('maj7') || s.includes('6') || s.includes('maj')) return 'bg-emerald-900/50 border-emerald-500/50';
@@ -529,10 +531,25 @@ const PracticeMode: React.FC<PracticeModeProps> = ({ tune, transposition }) => {
                </div>
                
                <div className="flex flex-col gap-8">
+                  {showRealNotesInTech && !isPlaying && (
+                     <div className="mt-4 p-8 bg-black/40 border-2 border-dashed border-slate-800 rounded-[2.5rem] text-center">
+                        <p className="text-lg font-realbook text-slate-600 italic mb-4">"Start playing to see real notes for the current chord highlighted as you go!"</p>
+                        <button 
+                           onClick={() => setIsPlaying(true)} 
+                           className="px-8 py-3 bg-sky-500 text-black font-jazz text-xl rounded-2xl hover:bg-white transition-all shadow-xl"
+                        >
+                           Start Playback
+                        </button>
+                     </div>
+                  )}
+
                   {SCALE_DEGREES.filter(s => tuneRequirements.has(s.name)).map((scale, i) => {
                     const req = tuneRequirements.get(scale.name);
+                    // Transpose the first chord where this scale is recommended to get its effective root
                     const transposedRoot = req ? getRootNote(transposeChord(req.firstChord, transposition)) : '';
-                    const isActive = activeScaleNameForCurrentChord?.startsWith(scale.name.split(' ')[0]);
+                    // Check if this scale name matches the active scale name for the current chord
+                    // Use startsWith to handle "Lydian / Major" matching "Lydian"
+                    const isActive = isPlaying && activeScaleNameForCurrentChord?.startsWith(scale.name.split(' ')[0]);
 
                     return (
                       <ScaleDNAItem 

@@ -21,7 +21,7 @@ export function transposeChord(chordSymbol: string, to: Transposition): string {
   if (to === 'Eb') semitones = 9;
   const rootIndex = notes.indexOf(normalizeNote(root));
   if (rootIndex === -1) return chordSymbol;
-  const newIndex = (rootIndex + semitones) % 12;
+  const newIndex = (rootIndex + semitones + 12) % 12; // Ensure positive index
   return notes[newIndex] + extension;
 }
 
@@ -39,13 +39,14 @@ export function getRecommendedScale(symbol: string): string {
   const s = symbol.toLowerCase();
   const root = getRootNote(symbol);
   
-  if (s.includes('m7b5')) return `${root} Locrian ♮2`;
-  if (s.includes('7alt')) return `${root} Altered`;
-  if (s.includes('maj7')) return `${root} Lydian / Major`;
+  // Prioritize more specific matches
+  if (s.includes('m7b5') || s.includes('ø')) return `${root} Locrian ♮2`;
+  if (s.includes('7alt') || s.includes('alt')) return `${root} Altered`;
+  if (s.includes('maj7')) return `${root} Lydian`; // Lydian is often preferred for maj7 in jazz
   if (s.includes('m7')) return `${root} Dorian`;
   if (s.includes('7')) return `${root} Mixolydian`;
-  if (s.includes('m')) return `${root} Melodic Minor`;
-  return `${root} Major`;
+  if (s.includes('m')) return `${root} Melodic Minor`; // Catch-all for other minor qualities like m6, m(maj7)
+  return `${root} Ionian (Major)`; // Default for major triads or ambiguous chords
 }
 
 /**
@@ -63,15 +64,9 @@ export function getRequiredScales(tune: Tune): Map<string, ScaleRequirement> {
 
   tune.sections.forEach(section => {
     section.chords.forEach(chord => {
-      const s = chord.symbol.toLowerCase();
-      let scaleType = 'Ionian (Major)';
-      
-      if (s.includes('m7b5')) scaleType = 'Locrian ♮2';
-      else if (s.includes('7alt') || s.includes('alt')) scaleType = 'Altered';
-      else if (s.includes('maj7')) scaleType = 'Lydian';
-      else if (s.includes('m7')) scaleType = 'Dorian';
-      else if (s.includes('7')) scaleType = 'Mixolydian';
-      else if (s.includes('m')) scaleType = 'Melodic Minor';
+      // Get the recommended scale type for the current chord
+      const fullRecommendedScale = getRecommendedScale(chord.symbol);
+      const scaleType = fullRecommendedScale.split(' ').slice(1).join(' '); // e.g., "Dorian", "Lydian / Major"
 
       if (!scaleMap.has(scaleType)) {
         scaleMap.set(scaleType, {
@@ -81,7 +76,7 @@ export function getRequiredScales(tune: Tune): Map<string, ScaleRequirement> {
       }
 
       beatCount += chord.duration;
-      if (beatCount >= 4) {
+      if (beatCount >= 4) { // Assuming 4 beats per measure
         currentMeasure += Math.floor(beatCount / 4);
         beatCount = beatCount % 4;
       }
@@ -105,7 +100,7 @@ export function getGuideTones(symbol: string): { third: string, seventh: string 
   const rootIdx = notes.indexOf(root);
   const s = symbol.toLowerCase();
   
-  const isMinor = s.includes('m') && !s.includes('maj');
+  const isMinor = (s.includes('m') || s.includes('ø')) && !s.includes('maj');
   const isMaj7 = s.includes('maj7');
   const isDom7 = s.includes('7') && !s.includes('maj');
 
@@ -144,7 +139,7 @@ export function analyzeHarmony(chords: Chord[]): Pattern[] {
     const s1 = c1.symbol.toLowerCase();
     const s2 = c2.symbol.toLowerCase(); 
 
-    if (c3 && (s1.includes('m7b5') || s1.includes('dim'))) {
+    if (c3 && (s1.includes('m7b5') || s1.includes('dim') || s1.includes('ø'))) { // Added ø for half-diminished
       const r3 = getRootNote(c3.symbol);
       const s3 = c3.symbol.toLowerCase();
       if (getSemitoneDistance(r1, r2) === 5 && getSemitoneDistance(r2, r3) === 5 && (s3.includes('m') || s3.includes('m7'))) {
@@ -180,7 +175,7 @@ export function analyzeHarmony(chords: Chord[]): Pattern[] {
       }
     }
 
-    if (s1.includes('m7') && (s2.endsWith('7') || s2.includes('alt')) && getSemitoneDistance(r1, r2) === 5) {
+    if ((s1.includes('m7') || s1.includes('ø')) && (s2.endsWith('7') || s2.includes('alt')) && getSemitoneDistance(r1, r2) === 5) {
       const alreadyPatterned = patterns.some(p => currentBeat >= p.startBeat && currentBeat < p.endBeat);
       if (!alreadyPatterned) {
         patterns.push({

@@ -1,4 +1,5 @@
 
+
 import { Tune, Chord, Section } from './types.ts';
 
 const createSectionDetailed = (id: string, name: string, data: { chord: string, roman?: string, note?: string }[]): Section => {
@@ -25,6 +26,23 @@ const createSectionsSimple = (data: Record<string, string[]>): Section[] => {
     id: `sec-${name}-${Math.random()}`,
     name,
     chords: bars.flatMap(parseBar)
+  }));
+};
+
+// Helper function to create sections from structured variant data containing chord details
+const createSectionsFromVariantData = (data: Record<string, { bar: number, chord: string; roman?: string; note?: string; scale?: string; iiV?: boolean; secondaryDominant?: boolean }[]>): Section[] => {
+  return Object.entries(data).map(([name, chordDataArray]) => ({
+    id: `sec-${name}-${Math.random().toString(36).substring(2, 9)}`, // Unique ID for section
+    name,
+    chords: chordDataArray.flatMap(cd => {
+      // Use parseBar to handle cases like "Dm7 G7" within a single chord entry
+      const parsedChords = parseBar(cd.chord);
+      return parsedChords.map(pc => ({
+        ...pc,
+        roman: cd.roman, 
+        note: cd.note,
+      }));
+    })
   }));
 };
 
@@ -420,6 +438,539 @@ export const INITIAL_TUNES: Tune[] = [
     patterns: [],
     practiceTools: {
       soloingTips: ["Bb Blues scale vs Bb Mixolydian."]
+    }
+  },
+  {
+    id: 'footprints',
+    title: 'Footprints',
+    composer: 'Wayne Shorter',
+    year: 1966, // Corrected year
+    key: 'C minor',
+    form: 'AABA (24 bars - 6 bars per section)',
+    tempo: 'medium swing',
+    style: 'Modal jazz, Wayne Shorter',
+    category: 'Modal/Blues',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "A": [
+        { "bar": 1, "chord": "Cm7", "roman": "i7" },
+        { "bar": 2, "chord": "Cm7", "roman": "i7" },
+        { "bar": 3, "chord": "Cm7", "roman": "i7" },
+        { "bar": 4, "chord": "Cm7", "roman": "i7" },
+        { "bar": 5, "chord": "Fm7", "roman": "iv7" },
+        { "bar": 6, "chord": "Fm7", "roman": "iv7" }
+      ],
+      "B": [
+        { "bar": 13, "chord": "F#m7", "roman": "#iv7" }, // This is typically F#m7-B7-Emaj7 in the bridge for C minor
+        { "bar": 14, "chord": "B7", "roman": "bVII7" },
+        { "bar": 15, "chord": "Emaj7", "roman": "bIIImaj7" },
+        { "bar": 16, "chord": "Emaj7", "roman": "bIIImaj7" },
+        { "bar": 17, "chord": "Am7", "roman": "vi7" },
+        { "bar": 18, "chord": "D7", "roman": "II7" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Wayne Shorter's iconic modal composition with 12/8 feel",
+        sections: createSectionsFromVariantData({
+          "A": [
+            { "bar": 1, "chord": "Cm7", "roman": "i7", "scale": "C dorian" },
+            { "bar": 2, "chord": "Cm7", "roman": "i7" },
+            { "bar": 3, "chord": "Cm7", "roman": "i7" },
+            { "bar": 4, "chord": "Cm7", "roman": "i7" },
+            { "bar": 5, "chord": "Fm7", "roman": "iv7", "scale": "F dorian" },
+            { "bar": 6, "chord": "Fm7", "roman": "iv7" }
+          ],
+          "B": [
+            { "bar": 13, "chord": "F#m7", "roman": "#iv7", "note": "modal shift to major" },
+            { "bar": 14, "chord": "B7", "roman": "bVII7", "scale": "B mixolydian" },
+            { "bar": 15, "chord": "Emaj7", "roman": "bIIImaj7" },
+            { "bar": 16, "chord": "Emaj7", "roman": "bIIImaj7" },
+            { "bar": 17, "chord": "Am7", "roman": "vi7" },
+            { "bar": 18, "chord": "D7", "roman": "II7" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [],
+      recommendedLoops: [
+        { "name": "A section vamp", "bars": [1, 6], "focus": "Cm7 to Fm7, C dorian sound" },
+        { "name": "Bridge", "bars": [13, 18], "focus": "Modal shift F#m7-B7-Emaj7" },
+        { "name": "Full form", "bars": [1, 24], "focus": "24-bar AABA structure" }
+      ],
+      soloingTips: [
+        "A sections: Stay in C dorian, create rhythmic interest with 12/8 feel",
+        "Fm7: F dorian, emphasize the Eb natural 6th",
+        "Bridge: Use scales for F#m7 (F# Locrian), B7 (B Altered/Mixolydian), Emaj7 (E Lydian)",
+        "The melody is sparse - leave space and build tension gradually",
+        "Listen to Wayne Shorter's original for phrasing and tone"
+      ]
+    }
+  },
+  {
+    id: 'mercy-mercy-mercy',
+    title: 'Mercy, Mercy, Mercy',
+    composer: 'Joe Zawinul',
+    year: 1966, // Corrected year
+    key: 'Bb',
+    form: 'AABA (16 bars)',
+    tempo: 'medium funk/soul',
+    style: 'Soul jazz, gospel-influenced',
+    // Fix: Changed 'Funk/Soul Jazz' to 'Blues' to match allowed category types
+    category: 'Blues', 
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "A": [
+        { "bar": 1, "chord": "Bb7", "roman": "I7" },
+        { "bar": 2, "chord": "Bb7", "roman": "I7" },
+        { "bar": 3, "chord": "Eb7", "roman": "IV7" },
+        { "bar": 4, "chord": "Bb7", "roman": "I7" }
+      ],
+      "B": [
+        { "bar": 9, "chord": "Eb7", "roman": "IV7" },
+        { "bar": 10, "chord": "Eb7", "roman": "IV7" },
+        { "bar": 11, "chord": "Bb7", "roman": "I7" },
+        { "bar": 12, "chord": "Bb7", "roman": "I7" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Joe Zawinul's funky soul jazz classic",
+        sections: createSectionsFromVariantData({
+          "A": [
+            { "bar": 1, "chord": "Bb7", "roman": "I7", "scale": "Bb mixolydian blues" },
+            { "bar": 2, "chord": "Bb7", "roman": "I7" },
+            { "bar": 3, "chord": "Eb7", "roman": "IV7", "scale": "Eb mixolydian blues" },
+            { "bar": 4, "chord": "Bb7", "roman": "I7" }
+          ],
+          "B": [
+            { "bar": 9, "chord": "Eb7", "roman": "IV7" },
+            { "bar": 10, "chord": "Eb7", "roman": "IV7" },
+            { "bar": 11, "chord": "Bb7", "roman": "I7" },
+            { "bar": 12, "chord": "Bb7", "roman": "I7" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [],
+      recommendedLoops: [
+        { "name": "A section groove", "bars": [1, 4], "focus": "Bb7 funk groove, gospel feel" },
+        { "name": "Bridge", "bars": [9, 12], "focus": "Eb7 to Bb7 resolution" },
+        { "name": "Full 16 bars", "bars": [1, 16], "focus": "Complete AABA form with groove" }
+      ],
+      soloingTips: [
+        "Think funk and gospel - use blues scale with major 3rd",
+        "Emphasize the groove - rhythmic hooks are key",
+        "Mix Bb blues pentatonic with Bb mixolydian",
+        "Call and response phrasing works great",
+        "Listen to Cannonball Adderley's version for soul jazz feel"
+      ]
+    }
+  },
+  {
+    id: 'moanin',
+    title: 'Moanin',
+    composer: 'Bobby Timmons',
+    year: 1958, // Corrected year
+    key: 'F minor',
+    form: 'Minor blues (12 bars)',
+    tempo: 'medium funk/hard bop',
+    style: 'Hard bop, gospel-influenced',
+    // Fix: Changed 'Hard Bop/Blues' to 'Blues' to match allowed category types
+    category: 'Blues',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "chorus": [
+        { "bar": 1, "chord": "Fm7", "roman": "i7" },
+        { "bar": 2, "chord": "Fm7", "roman": "i7" },
+        { "bar": 3, "chord": "Fm7", "roman": "i7" },
+        { "bar": 4, "chord": "Fm7", "roman": "i7" },
+        { "bar": 5, "chord": "Bbm7", "roman": "iv7" },
+        { "bar": 6, "chord": "Bbm7", "roman": "iv7" },
+        { "bar": 7, "chord": "Fm7", "roman": "i7" },
+        { "bar": 8, "chord": "Fm7", "roman": "i7" },
+        { "bar": 9, "chord": "C7", "roman": "V7" },
+        { "bar": 10, "chord": "Bbm7", "roman": "iv7" },
+        { "bar": 11, "chord": "Fm7", "roman": "i7" },
+        { "bar": 12, "chord": "C7", "roman": "V7", "note": "turnaround" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Bobby Timmons' minor blues with gospel flavor",
+        sections: createSectionsFromVariantData({
+          "chorus": [
+            { "bar": 1, "chord": "Fm7", "roman": "i7", "scale": "F blues/dorian" },
+            { "bar": 2, "chord": "Fm7", "roman": "i7" },
+            { "bar": 3, "chord": "Fm7", "roman": "i7" },
+            { "bar": 4, "chord": "Fm7", "roman": "i7" },
+            { "bar": 5, "chord": "Bbm7", "roman": "iv7", "scale": "Bb dorian" },
+            { "bar": 6, "chord": "Bbm7", "roman": "iv7" },
+            { "bar": 7, "chord": "Fm7", "roman": "i7" },
+            { "bar": 8, "chord": "Fm7", "roman": "i7" },
+            { "bar": 9, "chord": "C7", "roman": "V7", "scale": "C altered/HW diminished" },
+            { "bar": 10, "chord": "Bbm7", "roman": "iv7" },
+            { "bar": 11, "chord": "Fm7", "roman": "i7" },
+            { "bar": 12, "chord": "C7", "roman": "V7", "note": "turnaround" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [],
+      recommendedLoops: [
+        { "name": "Fm7 vamp", "bars": [1, 4], "focus": "F minor blues/dorian" },
+        { "name": "IV chord", "bars": [5, 8], "focus": "Bbm7 back to Fm7" },
+        { "name": "Turnaround", "bars": [9, 12], "focus": "C7-Bbm7-Fm7-C7" }
+      ],
+      soloingTips: [
+        "Classic minor blues - use F blues scale and F dorian",
+        "Gospel feel: add grace notes, blues bends, call-and-response",
+        "C7: use altered dominant sounds (altered scale, diminished)",
+        "The head is very rhythmic - quote it during solos",
+        "Listen to Art Blakey's version for the hard bop feel"
+      ]
+    }
+  },
+  {
+    id: 'softly-as-in-a-morning-sunrise',
+    title: 'Softly as in a Morning Sunrise',
+    composer: 'Sigmund Romberg', // Oscar Hammerstein II for lyrics
+    year: 1928, // Corrected year
+    key: 'C minor',
+    form: 'AABA (32 bars)',
+    tempo: 'medium to up-tempo swing',
+    style: 'Minor standard, often played fast',
+    category: 'Medium',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "A": [
+        { "bar": 1, "chord": "Cm6", "roman": "i6" },
+        { "bar": 2, "chord": "Cm6", "roman": "i6" },
+        { "bar": 3, "chord": "Cm6", "roman": "i6" },
+        { "bar": 4, "chord": "Cm6", "roman": "i6" },
+        { "bar": 5, "chord": "Dm7b5", "roman": "ii7b5" },
+        { "bar": 6, "chord": "G7", "roman": "V7" },
+        { "bar": 7, "chord": "Cm6", "roman": "i6" },
+        { "bar": 8, "chord": "Cm6", "roman": "i6" }
+      ],
+      "B": [
+        { "bar": 17, "chord": "Ab7", "roman": "bVI7" },
+        { "bar": 18, "chord": "Ab7", "roman": "bVI7" },
+        { "bar": 19, "chord": "Dbmaj7", "roman": "bIIIm" }, // Changed Db to Dbmaj7 for clarity in ii-V
+        { "bar": 20, "chord": "Dbmaj7", "roman": "bIIIm" },
+        { "bar": 21, "chord": "Fm7", "roman": "iv7" },
+        { "bar": 22, "chord": "Bb7", "roman": "bVII7" },
+        { "bar": 23, "chord": "Ebmaj7", "roman": "bIIImaj7" },
+        { "bar": 24, "chord": "Dm7b5 G7", "roman": "ii7b5 V7", "iiV": true }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Classic minor standard from The New Moon",
+        sections: createSectionsFromVariantData({
+          "A": [ // Changed 'advanced' key to 'A' to correctly represent a variant A section
+            { "bar": 1, "chord": "Cm6", "roman": "i6" },
+            { "bar": 2, "chord": "Cm6", "roman": "i6" },
+            { "bar": 3, "chord": "Cm6", "roman": "i6" },
+            { "bar": 4, "chord": "Cm6", "roman": "i6" },
+            { "bar": 5, "chord": "Dm7b5", "roman": "ii7b5" },
+            { "bar": 6, "chord": "G7", "roman": "V7", "note": "use altered" },
+            { "bar": 7, "chord": "Cm6", "roman": "i6" },
+            { "bar": 8, "chord": "Dm7b5 G7", "roman": "ii7b5 V7", "iiV": true }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [
+        { "bars": [5, 6], "targetKey": "Cm", "quality": "minor ii-V" },
+        { "bars": [24], "targetKey": "Cm", "quality": "minor ii-V" }
+      ],
+      recommendedLoops: [
+        { "name": "A section", "bars": [1, 8], "focus": "Cm6 vamp with ii-V resolution" },
+        { "name": "Bridge", "bars": [17, 24], "focus": "Ab7-Db modulation back to Cm" },
+        { "name": "ii-V-i", "bars": [5, 8], "focus": "Minor ii-V resolution" }
+      ],
+      soloingTips: [
+        "Often played fast - practice with metronome gradually",
+        "Cm sections: C dorian or harmonic minor",
+        "G7: use altered scale or HW diminished",
+        "Bridge goes to relative major area (Eb) before returning",
+        "Listen to Coltrane's version for up-tempo approach"
+      ]
+    }
+  },
+  {
+    id: 'doxy',
+    title: 'Doxy',
+    composer: 'Sonny Rollins',
+    year: 1954, // Corrected year
+    key: 'Bb',
+    form: '16-bar blues (modified)',
+    tempo: 'medium swing',
+    style: 'Bebop blues, Sonny Rollins',
+    category: 'Blues',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "chorus": [
+        { "bar": 1, "chord": "Bb7", "roman": "I7" },
+        { "bar": 2, "chord": "Bb7", "roman": "I7" },
+        { "bar": 3, "chord": "Bb7", "roman": "I7" },
+        { "bar": 4, "chord": "Bb7", "roman": "I7" },
+        { "bar": 5, "chord": "Eb7", "roman": "IV7" },
+        { "bar": 6, "chord": "Eb7", "roman": "IV7" },
+        { "bar": 7, "chord": "Bb7", "roman": "I7" },
+        { "bar": 8, "chord": "Bb7", "roman": "I7" },
+        { "bar": 9, "chord": "G7", "roman": "VI7", "secondaryDominant": true },
+        { "bar": 10, "chord": "G7", "roman": "VI7" },
+        { "bar": 11, "chord": "C7", "roman": "II7", "secondaryDominant": true },
+        { "bar": 12, "chord": "C7", "roman": "II7" },
+        { "bar": 13, "chord": "F7", "roman": "V7" },
+        { "bar": 14, "chord": "F7", "roman": "V7" },
+        { "bar": 15, "chord": "Bb7", "roman": "I7" },
+        { "bar": 16, "chord": "F7", "roman": "V7", "note": "turnaround" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Sonny Rollins' 16-bar blues with bebop head",
+        sections: createSectionsFromVariantData({
+          "chorus": [
+            { "bar": 1, "chord": "Bb7", "roman": "I7" },
+            { "bar": 2, "chord": "Bb7", "roman": "I7" },
+            { "bar": 3, "chord": "Bb7", "roman": "I7" },
+            { "bar": 4, "chord": "Bb7", "roman": "I7" },
+            { "bar": 5, "chord": "Eb7", "roman": "IV7" },
+            { "bar": 6, "chord": "Eb7", "roman": "IV7" },
+            { "bar": 7, "chord": "Bb7", "roman": "I7" },
+            { "bar": 8, "chord": "Bb7", "roman": "I7" },
+            { "bar": 9, "chord": "G7", "roman": "VI7", "secondaryDominant": true },
+            { "bar": 10, "chord": "G7", "roman": "VI7" },
+            { "bar": 11, "chord": "C7", "roman": "II7", "secondaryDominant": true },
+            { "bar": 12, "chord": "C7", "roman": "II7" },
+            { "bar": 13, "chord": "F7", "roman": "V7" },
+            { "bar": 14, "chord": "F7", "roman": "V7" },
+            { "bar": 15, "chord": "Bb7", "roman": "I7" },
+            { "bar": 16, "chord": "F7", "roman": "V7", "note": "turnaround" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [],
+      recommendedLoops: [
+        { "name": "First 8 bars", "bars": [1, 8], "focus": "Standard I-IV-I blues" },
+        { "name": "Bridge (bars 9-14)", "bars": [9, 14], "focus": "VI7-II7-V7 sequence" },
+        { "name": "Last 4 bars", "bars": [13, 16], "focus": "V7-I7 resolution" }
+      ],
+      soloingTips: [
+        "16-bar form gives more space than 12-bar blues",
+        "Bars 9-12: descending dominants (G7-C7), use altered scales",
+        "Mix blues scale with bebop scales",
+        "The melody is very melodic - reference it in solos",
+        "Practice playing 'outside' over the secondary dominants"
+      ]
+    }
+  },
+  {
+    id: 'lets-do-it-lets-fall-in-love',
+    title: "Let's Do It (Let's Fall in Love)",
+    composer: 'Cole Porter',
+    year: 1928, // Corrected year
+    key: 'C',
+    form: 'ABAC (32 bars)',
+    tempo: 'medium swing',
+    style: 'Cole Porter standard',
+    category: 'Medium',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "A1": [
+        { "bar": 1, "chord": "Cmaj7", "roman": "I" }, // Changed to Cmaj7 for common jazz practice
+        { "bar": 2, "chord": "G7", "roman": "V7" },
+        { "bar": 3, "chord": "Cmaj7", "roman": "I" },
+        { "bar": 4, "chord": "G7", "roman": "V7" },
+        { "bar": 5, "chord": "Cmaj7", "roman": "I" },
+        { "bar": 6, "chord": "Am7", "roman": "vi7" },
+        { "bar": 7, "chord": "Dm7", "roman": "ii7" },
+        { "bar": 8, "chord": "G7", "roman": "V7" }
+      ],
+      "B": [
+        { "bar": 9, "chord": "Em7", "roman": "iii7" },
+        { "bar": 10, "chord": "Am7", "roman": "vi7" },
+        { "bar": 11, "chord": "Dm7", "roman": "ii7" },
+        { "bar": 12, "chord": "G7", "roman": "V7" },
+        { "bar": 13, "chord": "Em7", "roman": "iii7" },
+        { "bar": 14, "chord": "A7", "roman": "VI7", "secondaryDominant": true },
+        { "bar": 15, "chord": "Dm7", "roman": "ii7" },
+        { "bar": 16, "chord": "G7", "roman": "V7" }
+      ],
+      "C": [
+        { "bar": 25, "chord": "Cmaj7", "roman": "I" },
+        { "bar": 26, "chord": "Am7", "roman": "vi7" },
+        { "bar": 27, "chord": "Dm7", "roman": "ii7" },
+        { "bar": 28, "chord": "G7", "roman": "V7" },
+        { "bar": 29, "chord": "Cmaj7", "roman": "I" },
+        { "bar": 30, "chord": "Am7", "roman": "vi7" },
+        { "bar": 31, "chord": "Dm7 G7", "roman": "ii7 V7", "iiV": true },
+        { "bar": 32, "chord": "Cmaj7", "roman": "I" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Cole Porter's witty love song",
+        sections: createSectionsFromVariantData({
+          "A1": [ // Using A1 for consistency
+            { "bar": 1, "chord": "Cmaj7", "roman": "I" },
+            { "bar": 2, "chord": "G7", "roman": "V7" },
+            { "bar": 3, "chord": "Cmaj7", "roman": "I" },
+            { "bar": 4, "chord": "G7", "roman": "V7" },
+            { "bar": 5, "chord": "Cmaj7", "roman": "I" },
+            { "bar": 6, "chord": "Am7", "roman": "vi7" },
+            { "bar": 7, "chord": "Dm7", "roman": "ii7" },
+            { "bar": 8, "chord": "G7", "roman": "V7" }
+          ],
+          "B": [
+            { "bar": 9, "chord": "Em7", "roman": "iii7" },
+            { "bar": 10, "chord": "Am7", "roman": "vi7" },
+            { "bar": 11, "chord": "Dm7", "roman": "ii7" },
+            { "bar": 12, "chord": "G7", "roman": "V7" },
+            { "bar": 13, "chord": "Em7", "roman": "iii7" },
+            { "bar": 14, "chord": "A7", "roman": "VI7", "secondaryDominant": true },
+            { "bar": 15, "chord": "Dm7", "roman": "ii7" },
+            { "bar": 16, "chord": "G7", "roman": "V7" }
+          ],
+          "C": [ // Using C for consistency
+            { "bar": 25, "chord": "Cmaj7", "roman": "I" },
+            { "bar": 26, "chord": "Am7", "roman": "vi7" },
+            { "bar": 27, "chord": "Dm7", "roman": "ii7" },
+            { "bar": 28, "chord": "G7", "roman": "V7" },
+            { "bar": 29, "chord": "Cmaj7", "roman": "I" },
+            { "bar": 30, "chord": "Am7", "roman": "vi7" },
+            { "bar": 31, "chord": "Dm7 G7", "roman": "ii7 V7", "iiV": true },
+            { "bar": 32, "chord": "Cmaj7", "roman": "I" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [
+        { "bars": [7, 8], "targetKey": "C" },
+        { "bars": [11, 12], "targetKey": "C" },
+        { "bars": [15, 16], "targetKey": "C" },
+        { "bars": [27, 28], "targetKey": "C" },
+        { "bars": [31], "targetKey": "C" }
+      ],
+      recommendedLoops: [
+        { "name": "A section", "bars": [1, 8], "focus": "C major tonality with I-V7" },
+        { "name": "B section", "bars": [9, 16], "focus": "iii-vi-ii-V progression" },
+        { "name": "Last 8", "bars": [25, 32], "focus": "Final A variation" }
+      ],
+      soloingTips: [
+        "Straightforward changes - great for bebop lines",
+        "B section: practice voice leading through iii-vi-ii-V",
+        "A7 (bar 14) is a secondary dominant to ii",
+        "Melody has clever lyrics - know them for phrasing",
+        "Often played at medium-up tempo"
+      ]
+    }
+  },
+  {
+    id: 'love-me-or-leave-me',
+    title: 'Love Me or Leave Me',
+    composer: 'Walter Donaldson', // Gus Kahn for lyrics
+    year: 1928, // Corrected year
+    key: 'G',
+    form: 'AABA (32 bars)',
+    tempo: 'medium to up-tempo swing',
+    style: 'Tin Pan Alley standard',
+    category: 'Medium',
+    mastery: 'Learning',
+    sections: createSectionsFromVariantData({
+      "A": [
+        { "bar": 1, "chord": "Gmaj7", "roman": "I" }, // Changed to Gmaj7 for common jazz practice
+        { "bar": 2, "chord": "Bm7b5 E7", "roman": "iii7b5 VI7", "iiV": true },
+        { "bar": 3, "chord": "Am7", "roman": "ii7" },
+        { "bar": 4, "chord": "D7", "roman": "V7" },
+        { "bar": 5, "chord": "Gmaj7", "roman": "I" },
+        { "bar": 6, "chord": "E7", "roman": "VI7", "secondaryDominant": true },
+        { "bar": 7, "chord": "Am7", "roman": "ii7" },
+        { "bar": 8, "chord": "D7", "roman": "V7" }
+      ],
+      "B": [
+        { "bar": 17, "chord": "Bm7", "roman": "iii7" },
+        { "bar": 18, "chord": "Bbm7 Eb7", "roman": "chromatic ii-V", "iiV": true },
+        { "bar": 19, "chord": "Am7", "roman": "ii7" },
+        { "bar": 20, "chord": "Ab7 D7", "roman": "bII7 V7", "note": "tritone sub" },
+        { "bar": 21, "chord": "Gmaj7", "roman": "I" },
+        { "bar": 22, "chord": "E7", "roman": "VI7", "secondaryDominant": true },
+        { "bar": 23, "chord": "Am7", "roman": "ii7" },
+        { "bar": 24, "chord": "D7", "roman": "V7" }
+      ]
+    }),
+    variants: [
+      {
+        name: 'Basic',
+        description: "Classic standard, often played at faster tempos",
+        sections: createSectionsFromVariantData({
+          "A": [
+            { "bar": 1, "chord": "Gmaj7", "roman": "I" },
+            { "bar": 2, "chord": "Bm7b5 E7", "roman": "iii7b5 VI7", "iiV": true },
+            { "bar": 3, "chord": "Am7", "roman": "ii7" },
+            { "bar": 4, "chord": "D7", "roman": "V7" },
+            { "bar": 5, "chord": "Gmaj7", "roman": "I" },
+            { "bar": 6, "chord": "E7", "roman": "VI7", "secondaryDominant": true },
+            { "bar": 7, "chord": "Am7", "roman": "ii7" },
+            { "bar": 8, "chord": "D7", "roman": "V7" }
+          ],
+          "B": [
+            { "bar": 17, "chord": "Bm7", "roman": "iii7" },
+            { "bar": 18, "chord": "Bbm7 Eb7", "roman": "chromatic ii-V", "iiV": true },
+            { "bar": 19, "chord": "Am7", "roman": "ii7" },
+            { "bar": 20, "chord": "Ab7 D7", "roman": "bII7 V7", "note": "tritone sub" },
+            { "bar": 21, "chord": "Gmaj7", "roman": "I" },
+            { "bar": 22, "chord": "E7", "roman": "VI7", "secondaryDominant": true },
+            { "bar": 23, "chord": "Am7", "roman": "ii7" },
+            { "bar": 24, "chord": "D7", "roman": "V7" }
+          ]
+        })
+      }
+    ],
+    patterns: [],
+    practiceTools: {
+      iiVChains: [
+        { "bars": [2], "targetKey": "Am", "quality": "minor ii-V" },
+        { "bars": [3, 4], "targetKey": "G" },
+        { "bars": [7, 8], "targetKey": "G" },
+        { "bars": [18], "targetKey": "Ab (chromatic)" },
+        { "bars": [23, 24], "targetKey": "G" }
+      ],
+      recommendedLoops: [
+        { "name": "A section", "bars": [1, 8], "focus": "I with secondary dominants" },
+        { "name": "Bridge", "bars": [17, 24], "focus": "Chromatic ii-V and tritone sub" },
+        { "name": "Turnaround", "bars": [7, 8], "focus": "Am7-D7 resolution" }
+      ],
+      soloingTips: [
+        "Often played fast - great for bebop vocabulary",
+        "Bridge has chromatic motion (Bbm7-Eb7) - practice smooth voice leading",
+        "Bar 20: Ab7 is tritone sub for D7 - use lydian dominant",
+        "E7 (bar 6, 22): secondary dominant, use altered scale",
+        "Listen to Billie Holiday or Nina Simone for phrasing"
+      ]
     }
   }
 ];
