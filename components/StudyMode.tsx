@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { Tune, Transposition, Chord } from '../types.ts';
-import { transposeChord, chunkArray, formatMusical, getGuideTones, getRequiredScales, getScaleNotes, ScaleRequirement } from '../musicUtils.ts';
+import { transposeChord, chunkArray, formatMusical, getRequiredScales, getScaleNotes, ScaleRequirement, getVoiceLeadChallenge, VoiceLeadChallenge } from '../musicUtils.ts';
 import { SCALE_DATA, SCALE_DEGREES } from '../constants.ts';
 
 interface StudyModeProps {
@@ -11,7 +11,173 @@ interface StudyModeProps {
   onTuneSelect: (id: string) => void;
 }
 
-type QuizType = 'SPEED_SHED' | 'DNA_MATRIX' | 'CHUNKS' | 'FORM';
+type QuizType = 'SPEED_SHED' | 'DNA_MATRIX' | 'CHUNKS' | 'FORM' | 'VOICE_LEADING_SWING';
+
+// Helper for chromatic sorting
+const CHROMATIC_ORDER = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const sortNotes = (noteList: string[]) => {
+  return [...noteList].sort((a, b) => CHROMATIC_ORDER.indexOf(a) - CHROMATIC_ORDER.indexOf(b));
+};
+
+const VoiceLeadingSwingGame: React.FC<{ tune: Tune, transposition: Transposition }> = ({ tune, transposition }) => {
+  const allChords = useMemo(() => tune.sections.flatMap(s => s.chords), [tune]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [challenge, setChallenge] = useState<VoiceLeadChallenge | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [status, setStatus] = useState<'IDLE' | 'CORRECT' | 'WRONG'>('IDLE');
+  const [selectedNote, setSelectedNote] = useState<string | null>(null);
+  const [isSliding, setIsSliding] = useState(false);
+
+  useEffect(() => {
+    if (allChords.length < 2) return;
+    const nextIndex = (currentIndex + 1) % allChords.length;
+    const m1 = Math.floor(currentIndex / 1) + 1;
+    const m2 = Math.floor(nextIndex / 1) + 1;
+    
+    setChallenge(getVoiceLeadChallenge(allChords[currentIndex].symbol, allChords[nextIndex].symbol, m1, m2));
+    setStatus('IDLE');
+    setSelectedNote(null);
+  }, [currentIndex, allChords]);
+
+  const handleGuess = (note: string) => {
+    if (status !== 'IDLE' || !challenge || isSliding) return;
+    setSelectedNote(note);
+    if (note === challenge.targetTone.note) {
+      setStatus('CORRECT');
+      setStreak(s => s + 1);
+      setTimeout(() => {
+        setIsSliding(true);
+        setTimeout(() => {
+          setCurrentIndex(prev => (prev + 1) % allChords.length);
+          setIsSliding(false);
+        }, 1500);
+      }, 1500);
+    } else {
+      setStatus('WRONG');
+      setStreak(0);
+      setTimeout(() => setStatus('IDLE'), 1000);
+    }
+  };
+
+  if (!challenge) return null;
+
+  const isUp = challenge.direction === 'UP';
+  const directionColor = isUp ? 'text-blue-400' : 'text-orange-400';
+  const directionBg = isUp ? 'bg-blue-500/10' : 'bg-orange-500/10';
+  const directionBorder = isUp ? 'border-blue-500/30' : 'border-orange-500/30';
+  const directionGlow = isUp ? 'shadow-[0_0_40px_rgba(59,130,246,0.3)]' : 'shadow-[0_0_40px_rgba(249,115,22,0.3)]';
+  const directionIcon = isUp ? 'fa-arrow-up-right' : 'fa-arrow-down-right';
+  
+  // Chromatically sorted options for the "Notation Stack"
+  const sortedOptions = sortNotes(challenge.options);
+
+  return (
+    <div className="bg-[#0f172a] rounded-[3rem] p-8 md:p-12 border-2 border-slate-800 animate-in fade-in duration-500 shadow-2xl overflow-hidden relative min-h-[700px]">
+      <div className="flex justify-between items-center mb-16">
+        <div className="text-left">
+          <h3 className="text-4xl font-jazz text-white leading-none tracking-tight">Swinging on Voice Leading</h3>
+          <p className="text-slate-500 font-realbook text-sm mt-2">Smooth melodic resolutions across the changes.</p>
+        </div>
+        <div className="flex gap-4 items-center">
+            <div className={`flex items-center gap-3 px-6 py-2.5 rounded-full border transition-colors duration-1000 ${directionBg} ${directionBorder} ${directionColor}`}>
+                <i className={`fas ${directionIcon} text-lg animate-bounce`}></i>
+                <span className="text-[11px] font-black uppercase tracking-[0.2em]">{challenge.direction} RESOLUTION</span>
+            </div>
+            <div className="bg-emerald-500/10 px-6 py-2.5 rounded-full border border-emerald-500/20 shadow-inner">
+               <span className="text-sm font-black text-emerald-400 uppercase tracking-widest font-jazz">Swing Streak: {streak}</span>
+            </div>
+        </div>
+      </div>
+
+      {/* Main Game Arena */}
+      <div className={`flex flex-col lg:flex-row items-center justify-center gap-12 lg:gap-16 transition-all duration-[1500ms] ease-in-out ${isSliding ? '-translate-x-[600px] opacity-0 blur-md' : 'translate-x-0 opacity-100'}`}>
+        
+        {/* Chord A (Origin) */}
+        <div className={`p-8 rounded-[2.5rem] border-2 transition-all duration-1000 w-64 text-center relative ${status === 'CORRECT' ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-slate-800 bg-black/40'}`}>
+          <span className="absolute top-5 right-7 text-[9px] font-black text-slate-600 bg-slate-900 px-2 py-0.5 rounded border border-white/5">m.{challenge.measureA}</span>
+          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-4">Origin</span>
+          <div className="text-5xl font-realbook font-bold text-white mb-6">{formatMusical(transposeChord(challenge.chordA, transposition))}</div>
+          <div className="flex flex-col items-center gap-2">
+            <div className={`w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-700 ${challenge.sourceTone.type === '3rd' ? 'border-sky-400 bg-sky-400/20 text-sky-400 shadow-[0_0_15px_rgba(14,165,233,0.3)]' : 'border-purple-400 bg-purple-400/20 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.3)]'}`}>
+               <span className="text-[10px] font-black">{challenge.sourceTone.type === '3rd' ? '3rd' : '7th'}</span>
+            </div>
+            <span className="text-xl font-bold text-white mt-1">{formatMusical(challenge.sourceTone.note)}</span>
+          </div>
+        </div>
+
+        {/* Dynamic Directional Connection */}
+        <div className="hidden lg:flex flex-col items-center justify-center relative w-32">
+           <div className={`absolute top-1/2 left-0 right-0 h-[3px] transition-all duration-[1200ms] ease-out rounded-full ${status === 'CORRECT' ? (isUp ? 'bg-blue-400 shadow-[0_0_30px_rgba(59,130,246,1)]' : 'bg-orange-400 shadow-[0_0_30px_rgba(249,115,22,1)]') : 'bg-slate-800'}`}></div>
+           <i className={`fas ${directionIcon} transition-all duration-[1200ms] text-3xl z-10 ${status === 'CORRECT' ? `${directionColor} scale-125` : 'text-slate-800 scale-100'}`}></i>
+        </div>
+
+        {/* Target Assembly: Chord B + Notation Options */}
+        <div className="flex flex-col md:flex-row items-center gap-8">
+          {/* Chord B (Target Card) */}
+          <div className={`p-8 rounded-[2.5rem] border-2 transition-all duration-1000 w-64 text-center relative ${status === 'CORRECT' ? `border-sky-500 bg-sky-500/5 ${directionGlow}` : 'border-slate-800 bg-black/40'}`}>
+            <span className="absolute top-5 right-7 text-[9px] font-black text-slate-600 bg-slate-900 px-2 py-0.5 rounded border border-white/5">m.{challenge.measureB}</span>
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-4">Target</span>
+            <div className="text-5xl font-realbook font-bold text-white mb-6">{formatMusical(transposeChord(challenge.chordB, transposition))}</div>
+            <div className="h-16 flex items-center justify-center">
+              {status === 'CORRECT' ? (
+                 <div className="flex flex-col items-center animate-in zoom-in slide-in-from-top-4 duration-1000">
+                    <div className={`w-12 h-12 rounded-full border-2 text-white flex items-center justify-center shadow-lg ${challenge.targetTone.type === '3rd' ? 'border-sky-400 bg-sky-400/40 shadow-sky-500/20' : 'border-purple-400 bg-purple-400/40 shadow-purple-500/20'}`}>
+                      <span className="text-[10px] font-black">{challenge.targetTone.type === '3rd' ? '3rd' : '7th'}</span>
+                    </div>
+                    <span className="text-xl font-bold text-white mt-2">{formatMusical(challenge.targetTone.note)}</span>
+                 </div>
+              ) : (
+                <div className={`w-14 h-14 rounded-full border-4 border-dashed animate-pulse transition-colors duration-1000 ${isUp ? 'border-blue-500/30' : 'border-orange-500/30'}`}></div>
+              )}
+            </div>
+          </div>
+
+          {/* Notation Staff Options */}
+          <div className="relative p-6 bg-black/30 border border-slate-800 rounded-3xl min-w-[160px] group shadow-inner">
+             {/* Staff Lines */}
+             <div className="absolute inset-x-6 top-12 bottom-12 flex flex-col justify-between opacity-10 pointer-events-none">
+                {[1,2,3,4,5].map(l => <div key={l} className="h-[1px] bg-white w-full"></div>)}
+             </div>
+             
+             <div className="relative z-10 flex flex-col gap-3">
+                <span className="text-[8px] font-black text-slate-600 uppercase tracking-widest text-center mb-2">Select Pitch</span>
+                {sortedOptions.map((opt, i) => {
+                   const isSelected = selectedNote === opt;
+                   let btnClass = "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500 hover:text-white";
+                   if (isSelected && status === 'CORRECT') btnClass = `${isUp ? 'bg-blue-600 border-blue-400 shadow-blue-500/30' : 'bg-orange-600 border-orange-400 shadow-orange-500/30'} text-white scale-105 z-20`;
+                   if (isSelected && status === 'WRONG') btnClass = "bg-rose-500 border-rose-400 text-white animate-shake";
+
+                   return (
+                     <button
+                       key={i}
+                       onClick={() => handleGuess(opt)}
+                       disabled={status === 'CORRECT'}
+                       className={`w-full py-4 px-6 rounded-2xl font-jazz text-2xl border-2 transition-all duration-300 relative ${btnClass} disabled:opacity-50`}
+                     >
+                       {formatMusical(opt)}
+                     </button>
+                   );
+                })}
+             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Instructional Message */}
+      <div className="max-w-xl mx-auto mt-16 text-center animate-in slide-in-from-bottom-2 duration-700">
+        <div className="inline-flex items-center gap-4 text-slate-500 font-realbook text-xl italic bg-black/20 px-8 py-3 rounded-2xl border border-white/5">
+           <span>The {challenge.sourceTone.type} of {formatMusical(transposeChord(challenge.chordA, transposition))} resolves {challenge.direction.toLowerCase()} to...</span>
+        </div>
+      </div>
+
+      {status === 'CORRECT' && (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-50">
+           <div className={`text-8xl font-jazz ${directionColor} animate-[ping_3s_infinite] opacity-10 uppercase tracking-[0.5em]`}>Resolution</div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const ScaleDNAMatrix: React.FC<{ tune?: Tune }> = ({ tune }) => {
   const [activeFilter, setActiveFilter] = useState<string>('All');
@@ -295,10 +461,11 @@ const StudyMode: React.FC<StudyModeProps> = ({ tunes, transposition, selectedTun
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-16">
         {[
           { id: 'SPEED_SHED' as QuizType, label: 'Speed Shed', icon: 'fa-bolt', color: 'text-amber-400', desc: 'Identify scales under pressure.' },
           { id: 'DNA_MATRIX' as QuizType, label: 'DNA Matrix', icon: 'fa-dna', color: 'text-rose-500', desc: 'Comparative scale visualization.' },
+          { id: 'VOICE_LEADING_SWING' as QuizType, label: 'Swing Leads', icon: 'fa-arrow-trend-down', color: 'text-emerald-400', desc: 'Smooth voice leading paths.' },
           { id: 'CHUNKS' as QuizType, label: 'Harmonic Recall', icon: 'fa-brain', color: 'text-sky-400', desc: 'Internalize 4-bar movements.' },
           { id: 'FORM' as QuizType, label: 'Form Check', icon: 'fa-map-location-dot', color: 'text-purple-500', desc: 'Recall the tune roadmap.' }
         ].map((mode) => (
@@ -320,6 +487,10 @@ const StudyMode: React.FC<StudyModeProps> = ({ tunes, transposition, selectedTun
       <div className="space-y-12 pb-32">
         {activeQuiz === 'SPEED_SHED' && currentTune && (
           <SpeedShedGame tune={currentTune} transposition={transposition} onNext={handleNext} />
+        )}
+
+        {activeQuiz === 'VOICE_LEADING_SWING' && currentTune && (
+          <VoiceLeadingSwingGame tune={currentTune} transposition={transposition} />
         )}
 
         {activeQuiz === 'DNA_MATRIX' && (
