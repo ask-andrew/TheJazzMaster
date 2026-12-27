@@ -1,7 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { PracticeSession, Pillar } from '../types.ts';
 import { analyzePracticeBalance } from '../geminiService.ts';
+import { ShedAttemptRecord } from '../music/exerciseTypes';
+import { recentAttempts } from '../music/shedStorage';
+import { roadmapSummary } from '../music/progressionEngine';
 
 const PracticeLog: React.FC = () => {
   const [sessions, setSessions] = useState<PracticeSession[]>([
@@ -19,11 +22,19 @@ const PracticeLog: React.FC = () => {
   const [quickLogs, setQuickLogs] = useState<any[]>([]);
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
   const [loadingAi, setLoadingAi] = useState(false);
+  const [shedAttempts, setShedAttempts] = useState<ShedAttemptRecord[]>([]);
+  const [shedSummary, setShedSummary] = useState(roadmapSummary());
+
+  const refreshShed = useCallback(() => {
+    setShedAttempts(recentAttempts(30));
+    setShedSummary(roadmapSummary());
+  }, []);
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem('jazzmaster_logs') || '[]');
     setQuickLogs(saved);
-  }, []);
+    refreshShed();
+  }, [refreshShed]);
 
   const getAnalysis = async () => {
     setLoadingAi(true);
@@ -71,6 +82,36 @@ const PracticeLog: React.FC = () => {
                </div>
             ) : (
               <p className="text-center py-8 text-slate-700 font-realbook italic text-sm">"No quick logs yet. Tap the feather icon in Companion mode to log a moment."</p>
+            )}
+          </div>
+
+          {/* Bebop Shed Feedback Section */}
+          <div className="bg-[#0f172a] border border-slate-900 rounded-[2rem] overflow-hidden shadow-2xl p-8">
+            <div className="flex justify-between items-center mb-6">
+               <h3 className="text-2xl font-jazz text-sky-400">Bebop Shed Progress</h3>
+               <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">
+                 Tier {shedSummary.currentTier} · readiness {shedSummary.readiness}% · {shedSummary.completedCount}/{shedSummary.totalCount} checkpoints
+               </span>
+            </div>
+            {shedAttempts.length > 0 ? (
+               <div className="space-y-3">
+                 {shedAttempts.map(a => (
+                   <div key={a.id} className="bg-black/40 p-4 rounded-2xl border border-slate-800 flex justify-between items-center">
+                     <div>
+                       <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded mr-2 ${
+                         a.rating === 'achievable' ? 'bg-emerald-500/20 text-emerald-400' :
+                         a.rating === 'too_easy' ? 'bg-amber-500/20 text-amber-400' :
+                         'bg-red-500/20 text-red-400'
+                       }`}>{a.rating.replace(/_/g, ' ')}</span>
+                       <span className="text-xs font-black text-white uppercase">{a.exerciseTitle}</span>
+                       <span className="text-[10px] text-slate-500 font-realbook italic ml-2">T{a.tier} · {a.bpm} BPM · {a.transposition}</span>
+                     </div>
+                     <span className="text-[10px] font-jazz text-sky-500/60">{new Date(a.timestamp).toLocaleDateString()}</span>
+                   </div>
+                 ))}
+               </div>
+            ) : (
+              <p className="text-center py-8 text-slate-700 font-realbook italic text-sm">"No shed feedback yet. Practice a long-bebop line in the Bebop Shed to start your roadmap."</p>
             )}
           </div>
 

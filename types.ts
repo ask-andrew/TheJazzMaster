@@ -80,7 +80,8 @@ export enum AppMode {
   PRACTICE = 'PRACTICE',
   STUDY = 'STUDY',
   LOG = 'LOG',
-  LIBRARY = 'LIBRARY'
+  LIBRARY = 'LIBRARY',
+  SHED = 'SHED'
 }
 
 export enum Pillar {

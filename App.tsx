@@ -5,6 +5,7 @@ import TuneLibrary from './components/TuneLibrary.tsx';
 import PracticeMode from './components/PracticeMode.tsx';
 import StudyMode from './components/StudyMode.tsx';
 import PracticeLog from './components/PracticeLog.tsx';
+import LongBebopShedPanel from './components/LongBebopShedPanel.tsx';
 import { AppMode, Tune, Transposition } from './types.ts';
 import { INITIAL_TUNES } from './constants.ts';
 
@@ -56,6 +57,8 @@ const App: React.FC = () => {
             onTuneSelect={(id) => setSelectedTuneId(id)}
           />
         );
+      case AppMode.SHED:
+        return <LongBebopShedPanel transposition={transposition} />;
       case AppMode.LOG:
         return <PracticeLog />;
       default:
